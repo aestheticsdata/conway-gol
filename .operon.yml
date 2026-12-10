@@ -60,6 +60,11 @@ workflows:
         environment:
           # `prisma generate` needs a URL to parse, never a database.
           DATABASE_URL: mysql://ci:ci@localhost:3306/ci
+          # Placeholders the config validation asks for when the tests load the app module
+          # (src/config/env.validation.ts); nothing connects during the unit tests.
+          PORT: "6300"
+          CATALOG_DIR: data/patterns
+          SESSION_SECRET: ci-placeholder
         commands:
           - npm install -g pnpm@12.2.1 >/dev/null
           - pnpm install --frozen-lockfile
