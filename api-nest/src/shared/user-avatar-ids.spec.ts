@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import { resolveCanonicalAvatarId } from "./user-avatar-ids";
 
 describe("user-avatar-ids", () => {

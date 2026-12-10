@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { PrismaService } from "@db/prisma.service";
 import { ConflictException, Injectable, InternalServerErrorException, UnauthorizedException } from "@nestjs/common";
 import * as bcrypt from "bcryptjs";
+import { resolveCanonicalAvatarId } from "../shared/user-avatar-ids";
 
 import type { Request } from "express";
 import type { LoginDto } from "./dto/login.dto";
@@ -10,7 +11,6 @@ import type { ResetPasswordDto } from "./dto/reset-password.dto";
 import type { UpdateProfileDto } from "./dto/update-profile.dto";
 import type { VerifyPassphraseDto } from "./dto/verify-passphrase.dto";
 import type { AppSession } from "./session.d";
-import { resolveCanonicalAvatarId } from "../shared/user-avatar-ids";
 
 export interface AuthUser {
   username: string;

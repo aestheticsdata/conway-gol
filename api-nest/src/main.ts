@@ -1,6 +1,6 @@
 import { AppModule } from "@app/app.module";
-import { AppConfig } from "@config/app.config";
 import { getSessionCookieOptions, SESSION_COOKIE_MAX_AGE_MS, SESSION_COOKIE_NAME } from "@auth/session.constants";
+import { AppConfig } from "@config/app.config";
 import { INestApplication, Logger, ValidationPipe } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
