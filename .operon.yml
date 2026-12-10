@@ -1,0 +1,137 @@
+# conway-gol (life.1991computer.com) — draft `.operon.yml` for its move to Operon (OPE-114 → OPE-37).
+# Port of conway-gol's deploy-api.sh and deploy-front.sh (read 2026-12-10). Never on Woodpecker: it
+# ships from the laptop with those two scripts. Copy to the root of aestheticsdata/conway-gol.
+# Runbook: docs/cutover/runbook.md.
+#
+# conway-gol's default branch is `master`.
+#
+# Phase 1 (shadow): `dry_run: true` on both targets; the scripts still ship. Phase 2: delete the
+# `dry_run` lines. Keep the scripts as the fallback and the laptop path.
+#
+# The app is `conway`, not `conway-gol`: that is its slug in Zeus's registry (Zeus refuses a report
+# naming an app it has never heard of), and Zeus records the API as `conway / api`. The repository,
+# the folder on ks-b and the pm2 name keep `conway-gol`.
+#
+# Everything lives under /var/www/1991computer/conway-gol, beside landing-page's static target
+# (/var/www/1991computer/{public_html, releases}). The root here is the conway-gol folder, so every
+# path below — releases, rollback files, deploy-logs, the clone (.operon/conway) — stays inside it
+# and never meets landing's.
+#
+# The API, as deploy-api.sh left it: live `api-nest/`, releases `.api-nest-releases/`, backup
+# `.api-nest.bak/`, pm2 `conway-gol-api` from `api-nest/ecosystem.config.js` (port 6300), health
+# `GET /health`. That ecosystem file is git-ignored: the script rsynced it from the laptop with the
+# rest of api-nest/, and it holds the production DATABASE_URL and SESSION_SECRET. Operon builds from
+# the commit, so `build:` copies it from the live folder into the release, and the migration reads
+# the URL from it (there is no `migrate:deploy` script: the package names it
+# `prisma:migrate:deploy`, so `migrate:` is a command of its own).
+#
+# The front, as deploy-front.sh left it: a Vite build served by nginx from `front/` (life.conf's
+# root), releases `.front-releases/`, three kept. A `static` target: from the first real switch on,
+# `front` is a symlink to `.front-releases/<release>`, and the folder the script wrote becomes the
+# release `release-00000000-000000-before-operon`. The front imports `@conway/shared` from
+# `../api-nest/src/shared` (vite.config.ts): `build:` writes that folder from the same commit, out
+# of the host's clone, beside the release before `pnpm build`.
+#
+# Differences from the scripts, on purpose:
+# - The build runs on ks-b for both halves (the front was built on the laptop and rsynced as dist/).
+# - The migration runs in the release before the switch, as the script did; a failed one leaves
+#   production as it was.
+# - A rollback file is written for each half (rollback-api.sh, rollback-front.sh under the root);
+#   the scripts had none (their rollback was `./deploy-*.sh rollback` from the laptop).
+# - Each deploy is reported to Zeus with Zeus's own files; the scripts never reported. The front is
+#   an unregistered role in Zeus's registry: recorded with a warning.
+# - `front/current -> .` is no longer written: it served the old `/conway-gol/` location in
+#   1991computer.com.conf, and life.conf's root is `front/` itself. `.front.bak/`,
+#   `.front-current-release` and `.front-previous-release` are no longer kept up to date.
+# - The front's checks through nginx (`index.html` present, the page answering via 127.0.0.1) are the
+#   health URL now.
+
+workflows:
+  # The fast checks of both halves: biome, types (front) and vitest. No Playwright, no build.
+  ci:
+    when:
+      - event: pull_request
+    cancel_previous: true
+    steps:
+      - name: api
+        image: node:24.11.1-bookworm-slim
+        directory: api-nest
+        depends_on: []
+        environment:
+          # `prisma generate` needs a URL to parse, never a database.
+          DATABASE_URL: mysql://ci:ci@localhost:3306/ci
+          # Placeholders the config validation asks for when the tests load the app module
+          # (src/config/env.validation.ts); nothing connects during the unit tests.
+          PORT: "6300"
+          CATALOG_DIR: data/patterns
+          SESSION_SECRET: ci-placeholder
+        commands:
+          - npm install -g pnpm@12.2.1 >/dev/null
+          - pnpm install --frozen-lockfile
+          - pnpm exec prisma generate
+          - pnpm lint
+          - pnpm test
+
+      - name: front
+        image: node:24.11.1-bookworm-slim
+        directory: front
+        depends_on: []
+        commands:
+          - npm install -g pnpm@12.2.1 >/dev/null
+          - pnpm install --frozen-lockfile
+          - pnpm lint
+          - pnpm typecheck
+          - pnpm test
+
+  # The API first, then the front (chained): a front that needs a new route ships after it.
+  deploy:
+    when:
+      - event: merge
+        branch: master
+    deploy:
+      - target: nest-api
+        app: conway
+        path: [.operon.yml, api-nest/**]
+        health: { path: /health }
+        layout:
+          root: /var/www/1991computer/conway-gol
+          source: api-nest
+          live: api-nest
+          releases: .api-nest-releases
+          backup: .api-nest.bak
+          ecosystem: api-nest/ecosystem.config.js
+          pm2: conway-gol-api
+          # The git-ignored ecosystem file rides from the live release into the new one. `prisma
+          # generate` (prebuild) parses a URL and connects to nothing: a placeholder is enough.
+          build: >-
+            cp /var/www/1991computer/conway-gol/api-nest/ecosystem.config.js . &&
+            DATABASE_URL="${DATABASE_URL:-mysql://prisma-generate@localhost:3306/unused}" pnpm build
+          # deploy-api.sh ran `pnpm prisma migrate deploy` with the production URL; Operon's default
+          # runs `pnpm migrate:deploy`, which this package does not have.
+          migrate: >-
+            DATABASE_URL="$(node -p 'require("./ecosystem.config.js").apps[0].env_production.DATABASE_URL')"
+            pnpm prisma migrate deploy
+          zeus_ecosystem: /var/www/zeus/ecosystem.config.js
+          zeus_env: /var/www/zeus/nest-api/.env
+        dry_run: true
+      - target: static
+        app: conway
+        path:
+          - .operon.yml
+          - front/**
+          - api-nest/src/shared/**
+        health: { url: "https://life.1991computer.com/" }
+        layout:
+          root: /var/www/1991computer/conway-gol
+          source: front
+          live: front
+          releases: .front-releases
+          output: dist
+          build: >-
+            rm -rf ../api-nest &&
+            git -C /var/www/1991computer/conway-gol/.operon/conway archive "$OPERON_COMMIT" api-nest/src/shared | tar -x -C .. &&
+            pnpm build
+          keep: 3
+          zeus_ecosystem: /var/www/zeus/ecosystem.config.js
+          zeus_env: /var/www/zeus/nest-api/.env
+        dry_run: true

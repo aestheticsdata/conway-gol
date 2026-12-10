@@ -1,10 +1,10 @@
+import { Controller, Get, HttpCode, Module, Post, Req, UseGuards } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Test } from "@nestjs/testing";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
-import { Controller, Get, HttpCode, Module, Post, Req, UseGuards } from "@nestjs/common";
-import { configureApp } from "./main";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SessionAuthGuard } from "./auth/session-auth.guard";
+import { configureApp } from "./main";
 
 import type { INestApplication } from "@nestjs/common";
 import type { Request } from "express";

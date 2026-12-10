@@ -1,5 +1,4 @@
 import { IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from "class-validator";
-
 import { USER_AVATAR_ID_LIST } from "../../shared/user-avatar-ids";
 
 export class UpdateProfileDto {
