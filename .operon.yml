@@ -130,6 +130,6 @@ workflows:
             rm -rf ../api-nest &&
             git -C /var/www/1991computer/conway-gol/.operon/conway archive "$OPERON_COMMIT" api-nest/src/shared | tar -x -C .. &&
             pnpm build
-          keep: 3
+          keep: 2
           zeus_ecosystem: /var/www/zeus/ecosystem.config.js
           zeus_env: /var/www/zeus/nest-api/.env
