@@ -13,7 +13,7 @@ FRONT_CURRENT_FILE="$APP_ROOT/.front-current-release"
 FRONT_PREVIOUS_FILE="$APP_ROOT/.front-previous-release"
 FRONT_HOSTNAME="${FRONT_HOSTNAME:-life.1991computer.com}"
 FRONT_PUBLIC_BASE="${FRONT_PUBLIC_BASE:-/}"
-KEEP_RELEASES="${KEEP_RELEASES:-3}"
+KEEP_RELEASES="${KEEP_RELEASES:-2}"
 
 # Local project dir (script location = repo root)
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
