@@ -70,6 +70,11 @@ const MODE_CARDS: readonly DocumentationCard[] = [
     description:
       "Paint cells directly, switch brush shapes, import an image, and save your own patterns back into the studio.",
   },
+  {
+    title: "Forge",
+    description:
+      "Describe a pattern in a sentence. A small language model plans it and draws it in code; the simulation decides whether it is right.",
+  },
 ] as const;
 
 const PRESET_GROUPS: readonly DocumentationGroup[] = [
@@ -139,6 +144,15 @@ const DRAWING_FEATURES: readonly string[] = [
   "Image import pipeline: fit to grid, normalize grayscale, then re-threshold with Floyd-Steinberg dithering.",
   "Restore reloads the snapshot captured on the first Play press for the current drawing.",
   "Saved drawings become reusable custom patterns inside the app.",
+] as const;
+
+const FORGE_FEATURES: readonly string[] = [
+  "Plan: the request becomes a target, such as an oscillator of period 2 that fits in 6 × 6.",
+  "Code: the model writes a function that returns the pattern. It runs in a QuickJS sandbox, cut off from the page.",
+  "Simulation: the pattern is played on an unbounded plane and measured. Only that measurement can accept it.",
+  "Retry: a refusal goes back to the model with its reason, five attempts at most. A run can end with nothing right.",
+  "The examples replay real runs, recorded on a local 1.5-billion-parameter model, failures included.",
+  "Go live runs a model of at most 1 GB in this tab, over WebGPU. No server takes part and no key is needed.",
 ] as const;
 
 const TELEMETRY_FEATURES: readonly string[] = [
@@ -243,7 +257,7 @@ export function createDocumentationView(viewer: SessionViewer): string {
             </span>
             <h1>Conway&apos;s Game of Life, plus a seeded pattern lab.</h1>
             <p>
-              Short map of the studio: the Life rule itself, the three entry modes, the random seeding pipeline,
+              Short map of the studio: the Life rule itself, the four entry modes, the random seeding pipeline,
               and the telemetry layered on top of the simulation.
             </p>
           </header>
@@ -348,6 +362,16 @@ export function createDocumentationView(viewer: SessionViewer): string {
               <div class="documentation-noise-grid">
                 ${renderCardGrid(NOISE_TYPES, "documentation-noise-card")}
               </div>
+            </article>
+          </section>
+
+          <section class="documentation-section">
+            <article class="documentation-panel">
+              <span class="documentation-panel__eyebrow">Pattern Forge</span>
+              <h2>A model proposes, the simulation decides.</h2>
+              <ul class="documentation-bullets">
+                ${renderBulletList(FORGE_FEATURES)}
+              </ul>
             </article>
           </section>
 

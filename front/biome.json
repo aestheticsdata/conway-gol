@@ -7,7 +7,15 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!!**/dist", "!!**/e2e/demo/out", "!!**/test-results", "!!**/playwright-report"]
+    "includes": [
+      "**",
+      "!!**/dist",
+      "!!**/vendor",
+      "!**/forge/recordings/*.json",
+      "!!**/e2e/demo/out",
+      "!!**/test-results",
+      "!!**/playwright-report"
+    ]
   },
   "formatter": {
     "enabled": true,

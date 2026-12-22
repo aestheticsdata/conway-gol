@@ -1,3 +1,5 @@
+import type { PatternPlan } from "@forge/interfaces/forgeTypes";
+
 export const AUTH_VALIDATION_TEXTS = {
   username: {
     required: "Username is required.",
@@ -187,6 +189,7 @@ export const APP_TEXTS = {
     random: "random",
     zoo: "zoo",
     drawing: "drawing",
+    forge: "forge",
   },
   playback: {
     iteration: "Iteration:",
@@ -259,6 +262,68 @@ export const APP_TEXTS = {
   drawing: {
     saveGuestHint: "Sign in to save drawings.",
   },
+  forge: {
+    requestLabel: "Pattern to forge",
+    requestPlaceholder: "a small oscillator with period 3",
+    requestMissing: "Write what the pattern should do.",
+    examplesLabel: "Example requests",
+    run: "Forge",
+    stop: "Stop",
+    steps: {
+      planner: "Plan",
+      generator: "Code",
+      rules: "Rules",
+      simulate: "Simulation",
+    },
+    statuses: {
+      waiting: "waiting",
+      running: "running",
+      done: "done",
+      refused: "refused",
+      skipped: "not run",
+      failed: "failed",
+    },
+    attemptsLabel: "Attempts",
+    attemptPending: "writing…",
+    attemptPassed: "as planned",
+    codeLabel: "Generated code",
+    sendToDrawing: "Send to Drawing",
+    notRecorded: "No recording of that request. Go live to run it, or pick an example.",
+    outcomes: {
+      running: "",
+      succeeded: "Forged: the simulation confirms the plan.",
+      exhausted: "No attempt matched the plan. The simulation says why for each one.",
+      stopped: "Stopped.",
+      failed: (reason: string) => `The run failed: ${reason}`,
+    },
+    live: {
+      sourceReplay: "Replay of real model runs",
+      sourceLive: (name: string) => `Live: ${name}, in this tab`,
+      modelLabel: "Model",
+      model: (name: string, sizeGB: number) => `${name} (about ${sizeGB} GB)`,
+      goLive: "Go live",
+      loading: (percent: number) => `Loading the model: ${percent}%`,
+      actions: {
+        checking: "Go live",
+        unavailable: "Go live",
+        replay: "Go live",
+        choosing: "Load the model",
+        loading: "Cancel",
+        live: "Back to replay",
+      },
+      details: {
+        checking: "Checking the GPU…",
+        replay: "The examples play back without a download.",
+        choosing: "Downloaded once, then kept by the browser. Nothing leaves this machine.",
+        loading: "",
+        live: "Small models often miss: watch the simulation refuse them.",
+      },
+      refusals: {
+        noWebGpu: "This browser has no WebGPU, so no model can run here.",
+        weakGpu: "This GPU cannot run the models offered here.",
+      },
+    },
+  },
   guest: {
     signInCallToAction: "Sign in to unlock saving, favorites and settings.",
   },
@@ -274,4 +339,9 @@ export function formatZooPatternListsCountSuffix(visibleCount: number): string {
 
 export function formatZooPatternListsTitle(visibleCount: number): string {
   return `${APP_TEXTS.zoo.patternListsTitle}${formatZooPatternListsCountSuffix(visibleCount)}`;
+}
+
+export function formatForgePlan({ kind, period, maxWidth, maxHeight }: PatternPlan): string {
+  const repeats = period === undefined ? "" : `, period ${period}`;
+  return `${kind.replace("-", " ")}${repeats}, max ${maxWidth}×${maxHeight}`;
 }

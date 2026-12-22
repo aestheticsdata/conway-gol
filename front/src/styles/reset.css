@@ -11,7 +11,10 @@
 html,
 body,
 .zoo-pattern-modal__body,
-.custom-select__options {
+.custom-select__options,
+.forge-pane,
+.forge-attempts,
+.forge-code {
   overscroll-behavior-y: none;
 }
 

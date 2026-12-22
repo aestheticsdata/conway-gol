@@ -70,7 +70,12 @@ type DrawingGridOptions = GridBaseOptions & {
   onPointerCellChange?: (position: DrawingCursorPosition | null) => void;
 };
 
-type GridOptions = RandomGridOptions | ZooGridOptions | DrawingGridOptions;
+/** An empty board, filled from outside with `seedFromGrid`. */
+type ForgeGridOptions = GridBaseOptions & {
+  mode: "forge";
+};
+
+type GridOptions = RandomGridOptions | ZooGridOptions | DrawingGridOptions | ForgeGridOptions;
 
 /**
  * Grid — canvas renderer + drawing-mode interaction layer.
@@ -118,6 +123,9 @@ class Grid {
       }
       case "zoo":
         this._initializeZoo(options.species, options.onLoad);
+        break;
+      case "forge":
+        this.clearCanvas();
         break;
       case "drawing": {
         const handler = new GridDrawingHandler({
@@ -212,8 +220,9 @@ class Grid {
   }
 
   /** Load a pre-built full-grid state (e.g. from an imported image) and repaint. */
-  public seedFromGrid(grid: number[][]): void {
+  public seedFromGrid(grid: number[][], options?: { skipRender?: boolean }): void {
     this._simulation.seedFromGrid(grid);
+    if (options?.skipRender) return;
     this._render();
     this._drawGrid();
     this._emitStateChange();
@@ -366,9 +375,11 @@ class Grid {
       easingFadeIn?: CellPatternEasingId;
       maskId?: CellPatternMaskId;
       maskSeed?: number;
+      /** Once the new pattern is fully shown; never for a crossfade that was cancelled. */
+      onComplete?: () => void;
     },
   ): void {
-    this._cancelCellPatternCrossfade();
+    this.cancelCellPatternCrossfade();
     const before = this.toGrid().map((row) => [...row]);
     const getBeforeCell = (row: number, col: number): number => before[row]?.[col] ?? CELL_STATE.DEAD;
     const controller = runCellPatternCrossfade({
@@ -395,6 +406,7 @@ class Grid {
       onComplete: () => {
         this._cellPatternCrossfadeCancel = null;
         this._emitStateChange();
+        timing?.onComplete?.();
       },
     });
     this._cellPatternCrossfadeCancel = () => {
@@ -406,7 +418,7 @@ class Grid {
     };
   }
 
-  private _cancelCellPatternCrossfade(): void {
+  public cancelCellPatternCrossfade(): void {
     if (!this._cellPatternCrossfadeCancel) {
       return;
     }

@@ -14,6 +14,7 @@ A full-stack implementation of [Conway's Game of Life](https://en.wikipedia.org/
 - [Frontend Design System](#frontend-design-system)
 - [Frontend Code Map](#frontend-code-map)
 - [Cell pattern crossfade (random mode)](#cell-pattern-crossfade-random-mode)
+- [Pattern Forge](#pattern-forge)
 - [Running Locally](#running-locally)
 - [Testing](#testing)
 - [Deployment](#deployment)
@@ -26,7 +27,7 @@ A full-stack implementation of [Conway's Game of Life](https://en.wikipedia.org/
 
 ## Features
 
-- Client-side app shell with real routes: `/login`, `/simulation`, `/zoo`, `/drawing`
+- Client-side app shell with real routes: `/login`, `/simulation`, `/zoo`, `/drawing`, `/forge`
 - Navigation API based router behind a framework-agnostic adapter and screen abstraction
 - Login screen used as a fake auth entry point for the future connected-user flow
 - Random mode with 14 named presets (geometric, fractal, noise, and Conway-motif families), five generation controls (density, rotation, zoom, noise type, seed), a `Generate` action for a new variation, and a `Reset` button that restores all controls to their initial values
@@ -34,6 +35,7 @@ A full-stack implementation of [Conway's Game of Life](https://en.wikipedia.org/
 - Zoo mode with 1,400+ catalog patterns
 - Drawing mode with save/load for custom patterns plus a `Restore` action that re-seeds the grid from the snapshot captured on the first `Play` press for the current drawing
 - Image import in drawing mode: upload any common image format, automatically converted to a cell pattern via grayscale + Floyd-Steinberg dithering, with a live threshold slider for post-import tuning that is disabled while playback is running
+- Forge mode: a sentence becomes a pattern. A small language model plans it and writes it as code, the code runs in a QuickJS sandbox, and the simulation measures the result against the plan; a refusal goes back to the model with its reason, five attempts at most. The examples replay recorded runs; **Go live** runs a model of at most 1 GB in the tab over WebGPU, with no server inference and no API key. See [Pattern Forge](#pattern-forge)
 - Zoom view around the cursor
 - Left-side playback telemetry with iteration count, `stable after` and `cycle period` counters, live/dead cell counts, a real-time alive-cell variation graph, and a real-time absolute alive-cell graph
 - Tokens-based visual system for colors, radius, spacing, form fields, telemetry, and canvas rendering
@@ -939,6 +941,21 @@ The slider is disabled until the first image is loaded. After an image has been 
 | `front/src/styles/main/slider.css` | Shared slider skin used by playback, random controls, and image threshold |
 | `front/src/styles/main/side-panels.css` | Drawing-pane layout and threshold tooltip overlay positioning |
 | `front/src/styles/main/buttons.css` | `.image-import-btn` included in the shared button hover/active transition group |
+
+## Pattern Forge
+
+`front/src/forge` holds the pipeline: planner → generator → rules → simulation → retry. It runs on the engine, model providers and sandbox of Officina, copied into `front/vendor/officina`.
+
+- **Vendored code** is never edited here. `pnpm sync:officina [path] [commit]` copies it again from a commit of the Officina repository and records that commit in `VERSION`. Biome skips it and it carries `@ts-nocheck`: Officina compiles under stricter options than this front.
+- **The judge** is `front/src/simulation/core`: pure functions with no import outside their folder, because their source is also sent into the sandbox.
+- **Recordings** (`front/src/forge/recordings`) are real runs, never edited. A changed prompt, model setting or refusal text makes them stale and fails their test. To record again (needs Google Chrome and a WebGPU GPU):
+
+```bash
+pnpm dev --port 5199
+node scripts/recordForge.mjs /tmp/forge-profile /tmp/forge-runs fast "a still life" "a glider"
+```
+
+Copy the files into `recordings/`, then delete the profile folder: it holds the model weights.
 
 ## Running Locally
 

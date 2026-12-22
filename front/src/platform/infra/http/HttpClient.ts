@@ -3,9 +3,7 @@ import axios from "axios";
 
 import type { AxiosInstance, AxiosRequestConfig } from "axios";
 
-export interface HttpClientResponseErrorHandler {
-  (error: unknown): void;
-}
+export type HttpClientResponseErrorHandler = (error: unknown) => void;
 
 class HttpClient {
   private readonly _client: AxiosInstance;

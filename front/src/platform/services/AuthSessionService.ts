@@ -26,9 +26,7 @@ export interface SessionStateChangeEvent {
   reason: "explicit" | "unauthorized";
   viewer: SessionViewer;
 }
-export interface SessionStateChangeListener {
-  (event: SessionStateChangeEvent): void;
-}
+export type SessionStateChangeListener = (event: SessionStateChangeEvent) => void;
 
 type AuthSessionStatus = AuthSessionMode | "unknown";
 
