@@ -1,7 +1,4 @@
-type SeenStateEntry = {
-  iteration: number;
-  state: Uint32Array;
-};
+import { StateHistory, sameWords } from "@core/StateHistory";
 
 export type PlaybackTelemetrySnapshot = {
   stableAfter: number | null;
@@ -11,7 +8,7 @@ export type PlaybackTelemetrySnapshot = {
 export default class PlaybackTelemetryTracker {
   private _stableAfter: number | null = null;
   private _cyclePeriod: number | null = null;
-  private readonly _seenStates = new Map<string, SeenStateEntry[]>();
+  private readonly _seenStates = new StateHistory();
   private _previousPackedState: Uint32Array | null = null;
 
   public get stableAfter(): number | null {
@@ -34,7 +31,7 @@ export default class PlaybackTelemetryTracker {
 
     if (changedCells === null) {
       this.reset();
-      this._rememberState(iteration, packedState);
+      this._seenStates.remember(iteration, packedState);
       this._previousPackedState = packedState;
       return this.snapshot();
     }
@@ -42,7 +39,7 @@ export default class PlaybackTelemetryTracker {
     if (
       this._stableAfter === null &&
       this._previousPackedState !== null &&
-      this._packedStatesEqual(this._previousPackedState, packedState)
+      sameWords(this._previousPackedState, packedState)
     ) {
       this._stableAfter = Math.max(0, iteration - 1);
       this._previousPackedState = packedState;
@@ -50,7 +47,7 @@ export default class PlaybackTelemetryTracker {
     }
 
     if (this._cyclePeriod === null) {
-      const cycleDetectedAtIteration = this._findSeenStateIteration(packedState, iteration - 1);
+      const cycleDetectedAtIteration = this._seenStates.find(packedState);
       if (cycleDetectedAtIteration !== null) {
         this._cyclePeriod = iteration - cycleDetectedAtIteration;
         this._previousPackedState = packedState;
@@ -58,7 +55,7 @@ export default class PlaybackTelemetryTracker {
       }
     }
 
-    this._rememberState(iteration, packedState);
+    this._seenStates.remember(iteration, packedState);
     this._previousPackedState = packedState;
     return this.snapshot();
   }
@@ -68,32 +65,6 @@ export default class PlaybackTelemetryTracker {
       stableAfter: this._stableAfter,
       cyclePeriod: this._cyclePeriod,
     };
-  }
-
-  private _findSeenStateIteration(state: Uint32Array, maxIteration: number): number | null {
-    const bucket = this._seenStates.get(this._hashPackedState(state));
-    if (!bucket) {
-      return null;
-    }
-
-    for (const entry of bucket) {
-      if (entry.iteration <= maxIteration && this._packedStatesEqual(entry.state, state)) {
-        return entry.iteration;
-      }
-    }
-
-    return null;
-  }
-
-  private _rememberState(iteration: number, state: Uint32Array): void {
-    const hash = this._hashPackedState(state);
-    const bucket = this._seenStates.get(hash);
-    if (bucket) {
-      bucket.push({ iteration, state });
-      return;
-    }
-
-    this._seenStates.set(hash, [{ iteration, state }]);
   }
 
   private _packState(state: Uint8Array): Uint32Array {
@@ -106,29 +77,5 @@ export default class PlaybackTelemetryTracker {
       packed[index >>> 5] |= 1 << (index & 31);
     }
     return packed;
-  }
-
-  private _hashPackedState(state: Uint32Array): string {
-    let hash = 2166136261;
-    for (let index = 0; index < state.length; index++) {
-      hash ^= state[index] >>> 0;
-      hash = Math.imul(hash, 16777619) >>> 0;
-    }
-
-    return hash.toString(16);
-  }
-
-  private _packedStatesEqual(left: Uint32Array, right: Uint32Array): boolean {
-    if (left.length !== right.length) {
-      return false;
-    }
-
-    for (let index = 0; index < left.length; index++) {
-      if (left[index] !== right[index]) {
-        return false;
-      }
-    }
-
-    return true;
   }
 }

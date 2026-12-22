@@ -27,6 +27,7 @@ export default defineConfig(({ mode }) => {
         "@app": resolve(__dirname, "src/app"),
         "@assets": resolve(__dirname, "src/assets"),
         "@cell": resolve(__dirname, "src/simulation/cell"),
+        "@core": resolve(__dirname, "src/simulation/core"),
         "@data": resolve(__dirname, "src/data"),
         "@grid": resolve(__dirname, "src/simulation/grid"),
         "@infra": resolve(__dirname, "src/platform/infra"),

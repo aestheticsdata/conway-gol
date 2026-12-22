@@ -14,6 +14,7 @@
       "@app/*": ["src/app/*"],
       "@assets/*": ["src/assets/*"],
       "@cell/*": ["src/simulation/cell/*"],
+      "@core/*": ["src/simulation/core/*"],
       "@data/*": ["src/data/*"],
       "@grid/*": ["src/simulation/grid/*"],
       "@infra/*": ["src/platform/infra/*"],
