@@ -51,7 +51,7 @@ describe("the workers of the Forge", () => {
 
   it("ends the inference worker when the screen is left while a model loads", async () => {
     const { runtime, inference } = runtimeWith();
-    const loading = runtime.goLive("model", () => {});
+    const loading = runtime.goLive({ id: "model", name: "Model", sizeGB: 1 }, () => {});
     await vi.waitFor(() => expect(inference.postMessage).toHaveBeenCalled());
     runtime.dispose();
     await expect(loading).rejects.toThrow();

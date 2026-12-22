@@ -1,14 +1,17 @@
 import { FORGE_MODEL } from "@forge/constants";
 import { createForgeEngine } from "@forge/createForgeEngine";
 import { patternForgePipeline } from "@forge/pipeline";
+import { NO_LOAD, withBytes, withReport } from "@forge/runtime/modelLoad";
 import { NO_PROGRESS, nextProgress } from "@forge/runtime/progress";
 import { trackWorkers } from "@forge/runtime/sandboxWorkers";
 import { BrowserProvider, PROVIDER, ProviderRouter, ReplayProvider } from "@officina/providers";
 import { SandboxClient } from "@officina/sandbox";
 
+import type { LiveModelChoice } from "@forge/interfaces/liveTypes";
+import type { ModelLoad } from "@forge/interfaces/loadTypes";
 import type { ForgeProgress } from "@forge/interfaces/progressTypes";
 import type { Engine, RunExport } from "@officina/engine";
-import type { LoadProgress, WorkerPort } from "@officina/providers";
+import type { WorkerPort } from "@officina/providers";
 import type { SandboxWorkerFactory } from "@officina/sandbox";
 
 export interface ForgeRuntimeOptions {
@@ -72,7 +75,7 @@ export class ForgeRuntime {
   }
 
   /** Loads a model in this tab, then runs go to it. Rejects when the load fails or is cancelled. */
-  public async goLive(model: string, onProgress: (progress: LoadProgress) => void) {
+  public async goLive({ id, sizeGB }: LiveModelChoice, onLoad: (load: ModelLoad) => void) {
     this.stop();
     if (!this._browser) {
       const worker = await this._createInferenceWorker();
@@ -83,12 +86,21 @@ export class ForgeRuntime {
       this._browser = new BrowserProvider({ worker });
       this._router.setProvider(PROVIDER.browser, this._browser);
     }
-    if (this._loadedModel !== model) {
+    if (this._loadedModel !== id) {
       this._loadedModel = undefined;
-      await this._browser.load([model], onProgress);
-      this._loadedModel = model;
+      let load = NO_LOAD;
+      const report = (next: ModelLoad) => {
+        load = next;
+        onLoad(load);
+      };
+      await this._browser.load(
+        [id],
+        (progress) => report(withReport(load, progress)),
+        (bytes) => report(withBytes(load, bytes, sizeGB)),
+      );
+      this._loadedModel = id;
     }
-    this._router.setModelMap(PROVIDER.browser, { [FORGE_MODEL]: model });
+    this._router.setModelMap(PROVIDER.browser, { [FORGE_MODEL]: id });
     this._router.setActive(PROVIDER.browser);
   }
 
