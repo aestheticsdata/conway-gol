@@ -6,17 +6,10 @@ import { Injectable, NotFoundException, UnauthorizedException } from "@nestjs/co
 import { ConfigService } from "@nestjs/config";
 
 import type { AppSession } from "@app/auth/session.d";
-
-export interface CatalogPatternFavoriteSnapshot {
-  counts: Record<string, number>;
-  favorites: string[];
-}
-
-export interface CatalogPatternFavoriteMutation {
-  patternName: string;
-  favoriteCount: number;
-  isFavorite: boolean;
-}
+import type {
+  CatalogPatternFavoriteDto,
+  CatalogPatternFavoritesDto,
+} from "@patterns/dto/catalog-pattern-favorites.dto";
 
 @Injectable()
 export class CatalogPatternFavoritesService {
@@ -30,7 +23,7 @@ export class CatalogPatternFavoritesService {
     this._catalogDir = path.resolve(appConfig.catalogDir);
   }
 
-  public async getSnapshot(session?: AppSession): Promise<CatalogPatternFavoriteSnapshot> {
+  public async getSnapshot(session?: AppSession): Promise<CatalogPatternFavoritesDto> {
     const [favoriteCounts, favorites] = await Promise.all([
       this._prisma.userCatalogPatternState.groupBy({
         by: ["catalogName"],
@@ -55,7 +48,7 @@ export class CatalogPatternFavoritesService {
     };
   }
 
-  public async favorite(patternName: string, session: AppSession): Promise<CatalogPatternFavoriteMutation> {
+  public async favorite(patternName: string, session: AppSession): Promise<CatalogPatternFavoriteDto> {
     const userId = session.userId;
     if (!userId) {
       throw new UnauthorizedException();
@@ -86,7 +79,7 @@ export class CatalogPatternFavoritesService {
     };
   }
 
-  public async unfavorite(patternName: string, session: AppSession): Promise<CatalogPatternFavoriteMutation> {
+  public async unfavorite(patternName: string, session: AppSession): Promise<CatalogPatternFavoriteDto> {
     const userId = session.userId;
     if (!userId) {
       throw new UnauthorizedException();

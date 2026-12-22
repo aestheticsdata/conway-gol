@@ -1,5 +1,5 @@
 import { plainToInstance } from "class-transformer";
-import { IsNumberString, IsString, ValidationError, validateSync } from "class-validator";
+import { IsBooleanString, IsNumberString, IsOptional, IsString, ValidationError, validateSync } from "class-validator";
 
 class EnvironmentVariables {
   @IsNumberString()
@@ -13,6 +13,10 @@ class EnvironmentVariables {
 
   @IsString()
   SESSION_SECRET: string;
+
+  @IsOptional()
+  @IsBooleanString()
+  OPENAPI_ENABLED?: string;
 }
 
 export function validate(config: Record<string, unknown>): EnvironmentVariables {

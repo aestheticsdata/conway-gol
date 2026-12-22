@@ -71,3 +71,6 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 .env.test.local
 .env.production.local
 ecosystem.config.js
+
+# `pnpm openapi:export`
+/openapi.json

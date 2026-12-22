@@ -14,11 +14,8 @@ import {
 import { ConfigService } from "@nestjs/config";
 
 import type { AppSession } from "@app/auth/session.d";
-
-export interface PatternPayload {
-  comments: string[];
-  automata: number[][];
-}
+import type { PatternDto } from "@patterns/dto/pattern.dto";
+import type { PatternSavedDto } from "@patterns/dto/pattern-saved.dto";
 
 const LEGACY_CUSTOM_SUBDIR = "user-custom";
 
@@ -65,7 +62,7 @@ export class PatternsService {
    * Loads many catalog patterns in one round-trip (Zoo modal). Skips unknown names and
    * `-custom` entries. Keys in the returned map are normalized lowercase filenames.
    */
-  async getCatalogPatternsBatch(names: string[]): Promise<Record<string, PatternPayload>> {
+  async getCatalogPatternsBatch(names: string[]): Promise<Record<string, PatternDto>> {
     const seen = new Set<string>();
     const unique: string[] = [];
     for (const raw of names) {
@@ -77,12 +74,12 @@ export class PatternsService {
       unique.push(n);
     }
 
-    const out: Record<string, PatternPayload> = {};
+    const out: Record<string, PatternDto> = {};
     await Promise.all(
       unique.map(async (name) => {
         try {
           const content = await this.getPatternContent(name);
-          out[name] = JSON.parse(content) as PatternPayload;
+          out[name] = JSON.parse(content) as PatternDto;
         } catch {
           /* missing file or invalid JSON — omit */
         }
@@ -106,7 +103,7 @@ export class PatternsService {
     }
   }
 
-  async saveCustomPattern(filename: string, body: unknown, session?: AppSession): Promise<{ msg: string }> {
+  async saveCustomPattern(filename: string, body: unknown, session?: AppSession): Promise<PatternSavedDto> {
     const patternName = filename.trim();
     if (!patternName) {
       throw new BadRequestException("filename is required");
@@ -214,7 +211,7 @@ export class PatternsService {
     return resolvedPath;
   }
 
-  private validatePatternPayload(body: unknown): PatternPayload {
+  private validatePatternPayload(body: unknown): PatternDto {
     if (!body || typeof body !== "object") {
       throw new BadRequestException("Pattern payload must be a JSON object");
     }

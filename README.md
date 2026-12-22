@@ -955,6 +955,9 @@ The API expects `api-nest/.env` to define at least:
 - `PORT`
 - `DATABASE_URL`
 - `CATALOG_DIR`
+- `SESSION_SECRET`
+
+Optional: `OPENAPI_ENABLED` (`true` by default; see [API Endpoints](#api-endpoints)).
 
 Run locally:
 
@@ -1147,16 +1150,12 @@ Manual rollback:
 
 ## API Endpoints
 
-| Method | Path | Description |
-|---|---|---|
-| GET | `/health` | Healthcheck with DB connectivity |
-| GET | `/list` | List catalog pattern names |
-| GET | `/list?subdir=user-custom` | List public custom pattern names |
-| GET | `/pattern/:name` | Fetch a pattern as plain text |
-| POST | `/pattern/batch` | Fetch many catalog patterns as JSON (`{ names: string[] }`, max 48); used by the Zoo modal |
-| GET | `/critter/:name` | Legacy alias of `/pattern/:name` |
-| GET | `/usercustom` | List public custom patterns |
-| POST | `/usercustom/:filename` | Save or update a public custom pattern |
+The reference is generated from the code (GOL-7): **[Conway GOL in Itinera](https://itinera.1991computer.com/reference/conway-gol)**, with a console to try each route. Every route, body, response and error is there, so nothing is listed here.
+
+- The document is `GET /api/docs-json` in production (`/docs-json` on the API itself; nginx strips `/api/`). `GET /api/docs` redirects to the reference.
+- `@nestjs/swagger`'s Nest CLI plugin (`nest-cli.json`) reads the DTOs' types, `class-validator` rules and comments at build time. A new route needs a comment, a DTO as its return type, and `@SessionRoute()` if it sits behind the session: `src/openapi/applySecurity.ts` writes its security from that.
+- `OPENAPI_ENABLED=false` turns it off (it is on by default).
+- `cd api-nest && pnpm openapi:export` writes the same document to `api-nest/openapi.json` (git-ignored). It reads `.env` but reaches no database.
 
 #### Zoo pattern GET bursts and HTTP 503
 
