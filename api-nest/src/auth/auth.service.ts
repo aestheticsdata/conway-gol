@@ -5,24 +5,20 @@ import * as bcrypt from "bcryptjs";
 import { resolveCanonicalAvatarId } from "../shared/user-avatar-ids";
 
 import type { Request } from "express";
+import type { AuthUserDto } from "./dto/auth-user.dto";
 import type { LoginDto } from "./dto/login.dto";
+import type { PassphraseVerifiedDto } from "./dto/passphrase-verified.dto";
 import type { RegisterDto } from "./dto/register.dto";
 import type { ResetPasswordDto } from "./dto/reset-password.dto";
 import type { UpdateProfileDto } from "./dto/update-profile.dto";
 import type { VerifyPassphraseDto } from "./dto/verify-passphrase.dto";
 import type { AppSession } from "./session.d";
 
-export interface AuthUser {
-  username: string;
-  avatarId: string | null;
-  csrfToken: string;
-}
-
 @Injectable()
 export class AuthService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async register(dto: RegisterDto, req: Request): Promise<AuthUser> {
+  async register(dto: RegisterDto, req: Request): Promise<AuthUserDto> {
     const [passwordHash, recoveryPassphraseHash] = await Promise.all([
       bcrypt.hash(dto.password, 12),
       bcrypt.hash(dto.recoveryPassphrase, 12),
@@ -49,7 +45,7 @@ export class AuthService {
     return { username: dto.username, avatarId: null, csrfToken };
   }
 
-  async login(dto: LoginDto, req: Request): Promise<AuthUser> {
+  async login(dto: LoginDto, req: Request): Promise<AuthUserDto> {
     const user = await this.prisma.user.findFirst({
       where: { username: dto.username, deletedAt: null },
       select: { id: true, username: true, avatarId: true, passwordHash: true },
@@ -74,7 +70,7 @@ export class AuthService {
     });
   }
 
-  async me(session: AppSession): Promise<AuthUser> {
+  async me(session: AppSession): Promise<AuthUserDto> {
     const userId = session.userId;
     if (!userId) throw new UnauthorizedException();
 
@@ -92,7 +88,7 @@ export class AuthService {
     return { username: user.username, avatarId: resolveCanonicalAvatarId(user.avatarId), csrfToken: session.csrfToken };
   }
 
-  async updateProfile(dto: UpdateProfileDto, session: AppSession): Promise<AuthUser> {
+  async updateProfile(dto: UpdateProfileDto, session: AppSession): Promise<AuthUserDto> {
     const userId = session.userId;
     if (!userId) throw new UnauthorizedException();
 
@@ -120,7 +116,7 @@ export class AuthService {
     return { username: user.username, avatarId: resolveCanonicalAvatarId(user.avatarId), csrfToken: session.csrfToken };
   }
 
-  async verifyPassphrase(dto: VerifyPassphraseDto, session: AppSession): Promise<{ ok: true }> {
+  async verifyPassphrase(dto: VerifyPassphraseDto, session: AppSession): Promise<PassphraseVerifiedDto> {
     const user = await this.prisma.user.findFirst({
       where: { username: dto.username, deletedAt: null },
       select: { id: true, recoveryPassphraseHash: true },
@@ -138,7 +134,7 @@ export class AuthService {
     return { ok: true };
   }
 
-  async resetPassword(dto: ResetPasswordDto, req: Request): Promise<AuthUser> {
+  async resetPassword(dto: ResetPasswordDto, req: Request): Promise<AuthUserDto> {
     const session = req.session as AppSession;
     const recoveryUserId = session.recoveryUserId;
     if (!recoveryUserId) throw new UnauthorizedException("No pending recovery session");

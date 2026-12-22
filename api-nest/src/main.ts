@@ -5,6 +5,7 @@ import { INestApplication, Logger, ValidationPipe } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
 import session from "express-session";
+import { setupOpenApi } from "./openapi/setupOpenApi";
 
 export function configureApp(app: INestApplication): void {
   const configService = app.get(ConfigService);
@@ -42,6 +43,7 @@ async function bootstrap() {
   const appConfig = configService.getOrThrow<AppConfig>("app");
 
   configureApp(app);
+  if (appConfig.openApiEnabled) setupOpenApi(app);
 
   await app.listen(appConfig.port);
 
