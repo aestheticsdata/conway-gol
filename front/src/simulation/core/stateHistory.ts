@@ -1,4 +1,4 @@
-import type { SeenState } from "./interfaces/historyTypes";
+import type { SeenState, StateHistory } from "./interfaces/historyTypes";
 
 const FNV_OFFSET = 2166136261;
 const FNV_PRIME = 16777619;
@@ -24,23 +24,22 @@ export function sameWords(left: Uint32Array, right: Uint32Array) {
  * The states a run has been through, to tell when one comes back: that is a cycle. States are words, so
  * the same detection serves the app's packed grid and the shapes `measure` compares.
  */
-export class StateHistory {
-  private readonly _seen = new Map<number, SeenState[]>();
+export function createStateHistory(): StateHistory {
+  const seen = new Map<number, SeenState[]>();
 
-  public clear() {
-    this._seen.clear();
-  }
-
-  public remember(generation: number, words: Uint32Array) {
-    const hash = hashWords(words);
-    const bucket = this._seen.get(hash);
-    if (bucket) bucket.push({ generation, words });
-    else this._seen.set(hash, [{ generation, words }]);
-  }
-
-  /** The first generation that had this exact state, or null. */
-  public find(words: Uint32Array) {
-    const match = this._seen.get(hashWords(words))?.find((seen) => sameWords(seen.words, words));
-    return match ? match.generation : null;
-  }
+  return {
+    clear() {
+      seen.clear();
+    },
+    remember(generation, words) {
+      const hash = hashWords(words);
+      const bucket = seen.get(hash);
+      if (bucket) bucket.push({ generation, words });
+      else seen.set(hash, [{ generation, words }]);
+    },
+    find(words) {
+      const match = seen.get(hashWords(words))?.find((state) => sameWords(state.words, words));
+      return match ? match.generation : null;
+    },
+  };
 }

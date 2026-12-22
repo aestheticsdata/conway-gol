@@ -1,6 +1,6 @@
 import { boundsOf } from "./cells";
 import { DEFAULT_MAX_GENERATIONS, PATTERN_KIND } from "./constants";
-import { StateHistory } from "./StateHistory";
+import { createStateHistory } from "./stateHistory";
 import { step } from "./step";
 
 import type { BoundingBox, LiveCell, MeasureOptions, PatternMeasurement } from "./interfaces/coreTypes";
@@ -24,7 +24,7 @@ export function measure(cells: readonly LiveCell[], options: MeasureOptions = {}
   const boundingBox = boundsOf(cells);
   const population = new Set(cells.map(([x, y]) => `${x},${y}`)).size;
   const given = { population, boundingBox };
-  const history = new StateHistory();
+  const history = createStateHistory();
   const boxes: BoundingBox[] = [];
   let current = cells;
 

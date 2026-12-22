@@ -1,4 +1,4 @@
-import { StateHistory, sameWords } from "@core/StateHistory";
+import { createStateHistory, sameWords } from "@core/stateHistory";
 
 export type PlaybackTelemetrySnapshot = {
   stableAfter: number | null;
@@ -8,7 +8,7 @@ export type PlaybackTelemetrySnapshot = {
 export default class PlaybackTelemetryTracker {
   private _stableAfter: number | null = null;
   private _cyclePeriod: number | null = null;
-  private readonly _seenStates = new StateHistory();
+  private readonly _seenStates = createStateHistory();
   private _previousPackedState: Uint32Array | null = null;
 
   public get stableAfter(): number | null {
