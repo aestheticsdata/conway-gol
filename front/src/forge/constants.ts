@@ -16,6 +16,9 @@ export const FORGE_PIPELINE_ID = "pattern-forge";
 export const SIMULATE_GATE_KIND = "patternGate";
 export const GIVE_UP_TOOL = "giveUp";
 
+/** What the pipeline calls its model: the provider in charge says which one that is (GOL-13). */
+export const FORGE_MODEL = "forge-model";
+
 /** The first attempt included. */
 export const MAX_ATTEMPTS = 5;
 
@@ -39,4 +42,23 @@ export const MAX_CODE_LENGTH = 2000;
 export const SIMULATE_LIMITS = {
   timeoutMs: 2000,
   maxGenerations: 256,
+} as const;
+
+export const STEP_STATUS = {
+  waiting: "waiting",
+  running: "running",
+  done: "done",
+  refused: "refused",
+  skipped: "skipped",
+  failed: "failed",
+} as const;
+
+export const FORGE_OUTCOME = {
+  running: "running",
+  succeeded: "succeeded",
+  /** Every attempt was refused. */
+  exhausted: "exhausted",
+  /** Something broke before an answer: the model, or a missing recording. */
+  failed: "failed",
+  stopped: "stopped",
 } as const;

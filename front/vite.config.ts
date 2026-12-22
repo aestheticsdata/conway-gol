@@ -31,6 +31,11 @@ export default defineConfig(({ mode }) => {
       format: "es",
     },
 
+    // Pre-bundled, QuickJS looks for its .wasm beside the bundle, where the dev server has none.
+    optimizeDeps: {
+      exclude: ["quickjs-emscripten"],
+    },
+
     css: {
       transformer: "lightningcss",
     },

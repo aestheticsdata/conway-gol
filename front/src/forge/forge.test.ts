@@ -54,6 +54,15 @@ describe("the pattern forge", () => {
     });
   });
 
+  it("reads a drawing in rows of text", async () => {
+    const { output } = await forge(BLINKER_PLAN, ['function pattern() { return ["...", "###"]; }']);
+    expect(output?.pattern.cells).toEqual([
+      [0, 1],
+      [1, 1],
+      [2, 1],
+    ]);
+  });
+
   it("hands the reason to the next attempt, which passes", async () => {
     const { state, verdicts, prompts } = await forge(BLINKER_PLAN, [BLOCK, BLINKER]);
     expect(state.status).toBe(RUN_STATUS.succeeded);

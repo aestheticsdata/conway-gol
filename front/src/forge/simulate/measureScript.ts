@@ -12,16 +12,20 @@ const MAX_MEASURED_CELLS = PLAN_LIMITS.cells.max * 5;
 const MAX_COORDINATE = 1000;
 
 /**
- * What runs beside the generated code, in the sandbox: it calls `pattern()`, checks the answer is a list
- * of cells, and logs it with its measurement. Everything is in one function, so a generated `step` or
+ * What runs beside the generated code, in the sandbox: it calls `pattern()`, reads the cells from
+ * its answer (rows of `#` and `.`, or [x, y] pairs), and logs them with their measurement. Everything is in one function, so a generated `step` or
  * `measure` never meets the core's.
  */
 export const MEASURE_SCRIPT = `
 it("draws a pattern", () => {
   if (typeof pattern !== "function") throw new Error("define function pattern()");
-  const drawn = pattern();
+  const answer = pattern();
   ${CORE_SOURCE}
-  if (!Array.isArray(drawn)) throw new Error("pattern() must return a list of [x, y] cells");
+  if (!Array.isArray(answer)) throw new Error("pattern() must return a list of rows, or of [x, y] cells");
+  const isDrawing = answer.length > 0 && answer.every((row) => typeof row === "string");
+  const drawn = isDrawing
+    ? answer.flatMap((row, y) => [...row].flatMap((mark, x) => (mark === "#" ? [[x, y]] : [])))
+    : answer;
   if (drawn.length > ${MAX_MEASURED_CELLS}) throw new Error("returns " + drawn.length + " cells, far too many");
   const seen = new Set();
   const cells = [];
@@ -34,12 +38,21 @@ it("draws a pattern", () => {
     seen.add(cell.join());
   }
   const measurement = measure(cells, { maxGenerations: ${SIMULATE_LIMITS.maxGenerations} });
-  console.log("\\n${REPORT_MARK}" + JSON.stringify({ cells, measurement }));
+  const { stableAfter } = measurement;
+  let settled;
+  if (stableAfter !== null && stableAfter > 0) {
+    settled = cells;
+    for (let generation = 0; generation < stableAfter; generation++) settled = step(settled);
+  }
+  console.log("\\n${REPORT_MARK}" + JSON.stringify({ cells, measurement, settled }));
 });
 `;
 
+const cellsSchema = z.array(z.tuple([z.number(), z.number()]));
+
 const reportSchema = z.object({
-  cells: z.array(z.tuple([z.number(), z.number()])),
+  cells: cellsSchema,
+  settled: cellsSchema.optional(),
   measurement: z.custom<MeasuredPattern["measurement"]>((value) => typeof value === "object" && value !== null),
 });
 

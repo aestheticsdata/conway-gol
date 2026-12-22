@@ -19,4 +19,6 @@ export interface PatternPlan {
 export interface MeasuredPattern {
   cells: LiveCell[];
   measurement: PatternMeasurement;
+  /** The shape it ends up repeating, when it is not the one drawn. */
+  settled?: LiveCell[];
 }

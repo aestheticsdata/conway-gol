@@ -1,4 +1,4 @@
-import { MODE_TO_WORKSPACE_ROUTE, WORKSPACE_ROUTE_TO_MODE } from "@app/routes";
+import { DRAWING_ROUTE, MODE_TO_WORKSPACE_ROUTE, WORKSPACE_ROUTE_TO_MODE } from "@app/routes";
 import { CANVAS_PX_HEIGHT, CANVAS_PX_WIDTH, GRID_COLS, GRID_ROWS } from "@grid/constants";
 import Grid from "@grid/Grid";
 import { DEFAULT_RANDOM_PRESET, isRandomPresetId } from "@grid/randomPresets";
@@ -8,6 +8,8 @@ import { getRequiredContext2D, queryRequired } from "@lib/dom/dom";
 import { getTrimmedSearchParam, replaceCurrentSearchParam } from "@lib/url/searchParamsHelper";
 import CritterService from "@services/CritterService";
 import UserCustomService from "@services/UserCustomService";
+import { sendToDrawing, takeForDrawing } from "@simulation/forge/drawingHandover";
+import { ForgeSession } from "@simulation/forge/ForgeSession";
 import PlaybackTelemetryTracker from "@simulation/PlaybackTelemetryTracker";
 import { buildCommentDomNodes } from "@simulation/SimulationWorkspace/commentDom";
 import {
@@ -39,6 +41,9 @@ import type { RandomSeedParams } from "@grid/seeding/randomPresetTypes";
 import type { SessionCapabilities } from "@services/AuthSessionService";
 import type { HxfPatternPayload } from "@simulation/SimulationWorkspace/hxf";
 import type { PlaybackRestoreSnapshot, SimulationWorkspaceOptions } from "@simulation/SimulationWorkspace/types";
+
+/** An attempt should be on the board before the next one is written. */
+const FORGE_CROSSFADE_SCALE = 0.35;
 
 export class SimulationWorkspace {
   private readonly _root: HTMLElement;
@@ -110,6 +115,7 @@ export class SimulationWorkspace {
   private _zoomBox?: ZoomBox;
   private _userCustomSelector?: UserCustomSelector;
   private _imageImporter?: ImageImporter;
+  private _forgeSession?: ForgeSession;
 
   constructor(options: SimulationWorkspaceOptions) {
     this._root = options.root;
@@ -240,6 +246,8 @@ export class SimulationWorkspace {
   public destroy(): void {
     this._stop();
     this._isPlaying = false;
+    this._forgeSession?.destroy();
+    this._grid?.cancelCellPatternCrossfade();
     this._grid?.destroyListener();
     this._randomControls.destroy();
     this._zooSelector?.destroy();
@@ -291,6 +299,8 @@ export class SimulationWorkspace {
     queryRequired<HTMLElement>('.tile-selector__text[data-mode="zoo"]', this._root).textContent = APP_TEXTS.modes.zoo;
     queryRequired<HTMLElement>('.tile-selector__text[data-mode="drawing"]', this._root).textContent =
       APP_TEXTS.modes.drawing;
+    queryRequired<HTMLElement>('.tile-selector__text[data-mode="forge"]', this._root).textContent =
+      APP_TEXTS.modes.forge;
     queryRequired<HTMLElement>(".iteration-label", this._root).textContent = `${APP_TEXTS.playback.iteration} `;
     queryRequired<HTMLElement>(".stabilization-label", this._root).textContent = `${APP_TEXTS.playback.stabilization} `;
     queryRequired<HTMLElement>(".cycle-detected-label", this._root).textContent =
@@ -715,6 +725,25 @@ export class SimulationWorkspace {
         fadeInMs: CELL_PATTERN_CROSSFADE_DEFAULTS.fadeInMs * 0.35,
       },
     );
+  };
+
+  /** Fades an attempt of the Forge in, then plays it. */
+  private _playForgedPattern = (pattern: number[][]): void => {
+    this._stopPlayback();
+    this._setPlaybackButtonState(false);
+    this._resetSimulationPlaybackState();
+    this._grid?.runCellPatternCrossfade(() => this._grid?.seedFromGrid(pattern, { skipRender: true }), {
+      fadeOutMs: CELL_PATTERN_CROSSFADE_DEFAULTS.fadeOutMs * FORGE_CROSSFADE_SCALE,
+      fadeInMs: CELL_PATTERN_CROSSFADE_DEFAULTS.fadeInMs * FORGE_CROSSFADE_SCALE,
+      onComplete: () => {
+        if (!this._isPlaying) this._togglePause();
+      },
+    });
+  };
+
+  private _sendForgedPatternToDrawing = (pattern: number[][]): void => {
+    sendToDrawing(pattern);
+    this._onRouteModeChange(DRAWING_ROUTE);
   };
 
   private _onRandomPaneRandomize = (): void => {
@@ -1178,8 +1207,30 @@ export class SimulationWorkspace {
           },
         });
         this._grid.initListener();
+        const forged = takeForDrawing();
+        if (forged) this._grid.seedFromGrid(forged);
         break;
       }
+
+      case "forge":
+        this._randomControls.hide();
+        this._setDisplay(this._zooPrimitivesDOMSelector, false);
+        this._setDisplay(this._zooPatternListsAction, false);
+        this._drawingInspectorDOMSelector.style.display = "none";
+        this._setDisplay(this._drawingActionsSidebar, false);
+        this._setDisplay(this._drawingCanvas, false);
+        this._grid = new Grid({
+          canvas: this._canvas,
+          ctx: this._stage,
+          mode: "forge",
+          onStateChange: this._handleStateChange,
+        });
+        this._forgeSession ??= new ForgeSession({
+          root: this._root,
+          onPlay: this._playForgedPattern,
+          onSendToDrawing: this._sendForgedPatternToDrawing,
+        });
+        break;
     }
 
     this._resetPlaybackControls();

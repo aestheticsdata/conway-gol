@@ -25,6 +25,13 @@ export const CODE_RULES = [
     message: "no eval, new Function, import or require",
   },
   {
+    id: "no-chance",
+    kind: RULE_KIND.forbidden,
+    path: "",
+    pattern: "\\bMath\\.random\\b",
+    message: "no Math.random: write the cells down",
+  },
+  {
     id: "length",
     kind: RULE_KIND.regex,
     path: "",

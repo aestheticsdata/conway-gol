@@ -1,4 +1,5 @@
 import { measure } from "@core/measure";
+import { step } from "@core/step";
 import { judgePattern } from "@forge/judge";
 import { readPlan } from "@forge/plan";
 import { describe, expect, it } from "vitest";
@@ -48,7 +49,13 @@ describe("judging a pattern against its plan", () => {
       [1, 0],
       [0, 1],
     ];
-    expect(judge({ kind: "still-life" }, corner)[0]).toContain("changes shape for 1 generations, then is a still life");
+    const pattern = { cells: corner, measurement: measure(corner), settled: step(corner) };
+    expect(judgePattern(readPlan({ ...ROOM, kind: "still-life" }), pattern)).toEqual([
+      "changes shape for 1 generation, then is a still life. Draw that shape:\n##\n##",
+    ]);
+    expect(judgePattern(readPlan({ ...ROOM, kind: "oscillator" }), pattern)).toEqual([
+      "changes shape for 1 generation, then is a still life",
+    ]);
   });
 });
 

@@ -1,3 +1,4 @@
+import { boundsOf, fromCells } from "@core/cells";
 import { PATTERN_KIND } from "@core/constants";
 
 import type { MeasuredPattern, PatternPlan } from "@forge/interfaces/forgeTypes";
@@ -18,7 +19,18 @@ function distance(displacement: readonly number[]) {
     .join(",");
 }
 
-function behaviourReason(plan: PatternPlan, { measurement }: MeasuredPattern) {
+/** The shape the pattern ends up as, drawn, when that shape would do: the next attempt can start from it. */
+function settledDrawing(plan: PatternPlan, { measurement, settled = [] }: MeasuredPattern) {
+  const { width, height } = boundsOf(settled);
+  const fits = width <= plan.maxWidth && height <= plan.maxHeight && settled.length <= plan.maxCells;
+  const isWanted = measurement.kind === plan.kind && (plan.period ?? measurement.period) === measurement.period;
+  if (settled.length === 0 || !fits || !isWanted) return "";
+  const rows = fromCells(settled).map((row) => row.map((cell) => (cell ? "#" : ".")).join(""));
+  return `. Draw that shape:\n${rows.join("\n")}`;
+}
+
+function behaviourReason(plan: PatternPlan, pattern: MeasuredPattern) {
+  const { measurement } = pattern;
   const { kind, period, stableAfter, displacement } = measurement;
   const wanted = plan.period === undefined ? KIND_NAME[plan.kind] : `period ${plan.period}`;
   if (kind === PATTERN_KIND.dies && plan.kind !== PATTERN_KIND.dies) return `dies at generation ${stableAfter}`;
@@ -27,7 +39,7 @@ function behaviourReason(plan: PatternPlan, { measurement }: MeasuredPattern) {
     return kind === PATTERN_KIND.dies ? undefined : `is ${KIND_NAME[kind]}, wanted ${wanted}`;
   }
   if (stableAfter !== null && stableAfter > 0) {
-    return `changes shape for ${stableAfter} generations, then is ${KIND_NAME[kind]}: draw that shape`;
+    return `changes shape for ${stableAfter} generation${stableAfter === 1 ? "" : "s"}, then is ${KIND_NAME[kind]}${settledDrawing(plan, pattern)}`;
   }
   if (plan.period !== undefined && period !== plan.period) return `period ${period}, wanted ${plan.period}`;
   if (kind !== plan.kind) return `is ${KIND_NAME[kind]}, wanted ${wanted}`;

@@ -3,6 +3,7 @@ import {
   DEFAULT_APP_ROUTE,
   DOCUMENTATION_ROUTE,
   DRAWING_ROUTE,
+  FORGE_ROUTE,
   isAuthEntryAppRoute,
   isAuthOnlyAppRoute,
   isGuestStudioAppRoute,
@@ -63,6 +64,10 @@ async function bootstrap(): Promise<void> {
       {
         path: DRAWING_ROUTE,
         create: () => new SimulationView(DRAWING_ROUTE, navigate),
+      },
+      {
+        path: FORGE_ROUTE,
+        create: () => new SimulationView(FORGE_ROUTE, navigate),
       },
       {
         path: SETTINGS_ROUTE,

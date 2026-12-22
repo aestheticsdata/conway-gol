@@ -52,9 +52,9 @@ export function patternForgePipeline(model: string): PipelineSpec {
           model,
           system: GENERATOR_SYSTEM,
           prompt: { template: GENERATOR_TEMPLATE, version: 1 },
-          temperature: 0.7,
+          temperature: 0.4,
           seed: 1,
-          maxTokens: 700,
+          maxTokens: 260,
           extract: LLM_EXTRACT.code,
         },
         ports: {

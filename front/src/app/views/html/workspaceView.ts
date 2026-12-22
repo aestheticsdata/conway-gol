@@ -1,5 +1,6 @@
-import { DRAWING_ROUTE, SIMULATION_ROUTE, ZOO_ROUTE } from "@app/routes";
+import { DRAWING_ROUTE, FORGE_ROUTE, SIMULATION_ROUTE, ZOO_ROUTE } from "@app/routes";
 import { ERASER_ICON } from "@assets/icons/eraserIcon";
+import { FORGE_ICON } from "@assets/icons/forgeIcon";
 import { HAND_ICON } from "@assets/icons/handIcon";
 import { NOISE_CENTER_BURST_ICON } from "@assets/icons/noiseCenterBurstIcon";
 import { NOISE_CLUSTERS_ICON } from "@assets/icons/noiseClustersIcon";
@@ -17,6 +18,7 @@ import { createButton } from "@ui/components/button/createButton";
 import { createSliderField } from "@ui/components/slider/createSlider";
 import { DEFAULT_BRUSH_SIZE, MAX_BRUSH_SIZE, MIN_BRUSH_SIZE } from "@ui/controls/drawing/constants";
 import { createConnectedHeader } from "@views/html/appHeader";
+import { createForgePanel } from "@views/html/forgePanelView";
 import { createTileSelectorButton } from "@views/html/tileSelector";
 
 import type { WorkspaceRoute } from "@app/routes";
@@ -59,6 +61,13 @@ const MODE_SELECTOR_OPTIONS: ModeSelectorOption[] = [
     size: "md",
     icon: PENCIL_ICON,
     dataAttributeValue: "drawing",
+  },
+  {
+    value: "forge",
+    route: FORGE_ROUTE,
+    size: "md",
+    icon: FORGE_ICON,
+    dataAttributeValue: "forge",
   },
 ];
 
@@ -616,6 +625,7 @@ function createWorkspaceInspector(): string {
         ${createDrawingClearAction()}
         ${createDrawingCursorCoordinates()}
       </div>
+      ${createForgePanel()}
       ${createCustomCursor()}
     </aside>
   `;
