@@ -147,7 +147,55 @@ clean_local_build() {
   return 0
 }
 
+# The only branch a deploy ships. Not overridable: a flag that skips the guard is how a tree nobody
+# pushed goes live.
+DEPLOY_BRANCH="master"
+
+# Refuses to deploy anything but the tip of origin/$DEPLOY_BRANCH, and says which state it hit
+# (ZEU-59). rsync sends the files as they are on disk, so a dirty tree ships code that is in no
+# commit, an unpushed HEAD ships commits the next deploy silently removes, and a stale HEAD silently
+# reverts what landed meanwhile. Runs before anything is built or reaches the server.
+require_clean_tree() {
+  cd "$SCRIPT_DIR"
+
+  local dirty
+  dirty=$(git status --porcelain)
+  if [ -n "$dirty" ]; then
+    echo "❌ ERROR: refusing to deploy — dirty: the working tree has uncommitted changes:" >&2
+    printf '%s\n' "$dirty" >&2
+    echo "   Commit or clean these first." >&2
+    exit 1
+  fi
+
+  # Without a fetch, origin/$DEPLOY_BRANCH is only what this checkout last heard. A failure is fatal
+  # on purpose: a deploy needs the network anyway, so this is never the moment to guess.
+  if ! git fetch --quiet origin "$DEPLOY_BRANCH"; then
+    echo "❌ ERROR: refusing to deploy — could not fetch origin/$DEPLOY_BRANCH to compare against." >&2
+    exit 1
+  fi
+
+  local head remote state
+  head=$(git rev-parse HEAD)
+  remote=$(git rev-parse FETCH_HEAD)
+  [ "$head" = "$remote" ] && return 0
+
+  if git merge-base --is-ancestor "$remote" "$head"; then
+    state="unpushed: HEAD has commits that are not on origin/$DEPLOY_BRANCH"
+  elif git merge-base --is-ancestor "$head" "$remote"; then
+    state="stale: HEAD is behind origin/$DEPLOY_BRANCH"
+  else
+    state="unpushed and stale: HEAD and origin/$DEPLOY_BRANCH have diverged"
+  fi
+  echo "❌ ERROR: refusing to deploy — $state:" >&2
+  echo "   local  $head" >&2
+  echo "   remote $remote" >&2
+  echo "   Deploy from an up-to-date $DEPLOY_BRANCH." >&2
+  exit 1
+}
+
 deploy() {
+  # Before the EXIT trap too: a refused deploy leaves this checkout exactly as it was.
+  require_clean_tree
   trap clean_local_build EXIT
   cd "$SCRIPT_DIR"
 
