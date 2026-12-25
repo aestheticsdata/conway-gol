@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 const OUTCOMES = {
   "a still life": { outcome: FORGE_OUTCOME.succeeded, attempts: 1 },
   "a small oscillator with period 2": { outcome: FORGE_OUTCOME.succeeded, attempts: 2 },
-  "an oscillator with 6 cells": { outcome: FORGE_OUTCOME.exhausted, attempts: 5 },
+  "a small still life with 4 cells": { outcome: FORGE_OUTCOME.succeeded, attempts: 2 },
   "a glider": { outcome: FORGE_OUTCOME.exhausted, attempts: 5 },
 } as const;
 

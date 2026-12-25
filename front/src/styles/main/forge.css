@@ -50,6 +50,21 @@
   border-top: 1px solid var(--border);
 }
 
+.forge-result__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.forge-origin {
+  padding: 2px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
 .forge-request input {
   width: 100%;
   height: var(--field-control-height);

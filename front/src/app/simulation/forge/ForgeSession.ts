@@ -1,5 +1,6 @@
 import { FORGE_OUTCOME } from "@forge/constants";
 import { findExample } from "@forge/examples";
+import { NO_LOAD } from "@forge/runtime/modelLoad";
 import { placeOnGrid } from "@simulation/forge/placeOnGrid";
 import { APP_TEXTS } from "@texts";
 import { LIVE_STATE } from "@ui/controls/forge/constants";
@@ -27,6 +28,7 @@ export class ForgeSession {
   private _runtime: Promise<ForgeRuntime> | undefined;
   private _progress: ForgeProgress | undefined;
   private _selected: number | undefined;
+  private _recorded = true;
   private _models: LiveModelChoice[] = [];
   /** Changes with every request, Stop and exit: whatever was still loading for an older one gives up. */
   private _turn = 0;
@@ -64,7 +66,7 @@ export class ForgeSession {
     const turn = ++this._turn;
     this._progress = undefined;
     this._selected = undefined;
-    this._panel.render({ progress: undefined, selected: undefined });
+    this._render();
     this._panel.setBusy(true);
     this._panel.setMessage("");
     try {
@@ -76,6 +78,7 @@ export class ForgeSession {
         this._panel.setMessage(TEXTS.notRecorded);
         return;
       }
+      this._recorded = !runtime.isLive;
       runtime.start(runtime.isLive ? request : (recorded ?? request), (progress) => {
         if (turn === this._turn) this._onProgress(progress);
       });
@@ -105,7 +108,7 @@ export class ForgeSession {
   }
 
   private _render() {
-    this._panel.render({ progress: this._progress, selected: this._selected });
+    this._panel.render({ progress: this._progress, recorded: this._recorded, selected: this._selected });
   }
 
   private _patternOf(number: number | undefined) {
@@ -166,18 +169,19 @@ export class ForgeSession {
   }
 
   private async _loadModel(id: string) {
+    const model = this._models.find((choice) => choice.id === id);
+    if (!model) return;
     if (this._progress?.outcome === FORGE_OUTCOME.running) this._stop();
     const turn = ++this._turn;
-    this._panel.setLive({ kind: LIVE_STATE.loading, fraction: 0 });
+    this._panel.setLive({ kind: LIVE_STATE.loading, load: NO_LOAD });
     try {
       const runtime = await this._loadRuntime();
       if (turn !== this._turn) return;
-      await runtime.goLive(id, ({ fraction }) => {
-        if (turn === this._turn) this._panel.setLive({ kind: LIVE_STATE.loading, fraction });
+      await runtime.goLive(model, (load) => {
+        if (turn === this._turn) this._panel.setLive({ kind: LIVE_STATE.loading, load });
       });
       if (turn !== this._turn) return;
-      const name = this._models.find((model) => model.id === id)?.name ?? id;
-      this._panel.setLive({ kind: LIVE_STATE.live, name });
+      this._panel.setLive({ kind: LIVE_STATE.live, name: model.name });
       this._panel.setMessage("");
     } catch (error) {
       if (turn !== this._turn) return;

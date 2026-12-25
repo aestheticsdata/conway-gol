@@ -1,6 +1,6 @@
 import { FORGE_NODE, FORGE_OUTCOME, STEP_STATUS } from "@forge/constants";
 import { queryAll, queryRequired } from "@lib/dom/dom";
-import { APP_TEXTS, formatForgePlan } from "@texts";
+import { APP_TEXTS, formatForgePlan, formatModelLoad } from "@texts";
 import { LIVE_STATE } from "@ui/controls/forge/constants";
 
 import type { ForgeAttempt, ForgeProgress, ForgeStep } from "@forge/interfaces/progressTypes";
@@ -22,6 +22,7 @@ class ForgePanel {
   private readonly _message: HTMLElement;
   private readonly _steps: HTMLElement[];
   private readonly _result: HTMLElement;
+  private readonly _origin: HTMLElement;
   private readonly _attempts: HTMLElement;
   private readonly _code: HTMLElement;
   private readonly _send: HTMLButtonElement;
@@ -43,6 +44,7 @@ class ForgePanel {
     this._message = queryRequired<HTMLElement>(".forge-message", this._pane);
     this._steps = queryAll<HTMLElement>(".forge-step", this._pane);
     this._result = queryRequired<HTMLElement>(".forge-result", this._pane);
+    this._origin = queryRequired<HTMLElement>(".forge-origin", this._pane);
     this._attempts = queryRequired<HTMLElement>(".forge-attempts", this._pane);
     this._code = queryRequired<HTMLElement>(".forge-code", this._pane);
     this._send = queryRequired<HTMLButtonElement>(".forge-send", this._pane);
@@ -82,11 +84,12 @@ class ForgePanel {
     this._stop.disabled = !busy;
   }
 
-  public render({ progress, selected }: ForgePanelView) {
+  public render({ progress, recorded, selected }: ForgePanelView) {
     this.setBusy(progress?.outcome === FORGE_OUTCOME.running);
     this._renderSteps(progress);
     this._result.hidden = !progress || progress.attempts.length === 0;
     if (!progress) return;
+    this._origin.textContent = recorded ? TEXTS.origins.recorded : TEXTS.origins.live;
     this._renderAttempts(progress.attempts, selected);
     const attempt = progress.attempts.find(({ number }) => number === selected) ?? progress.attempts.at(-1);
     this._renderCode((attempt?.code ?? "").replace(CODE_FENCE, ""));
@@ -103,12 +106,14 @@ class ForgePanel {
     this._liveAction.textContent = live.actions[state.kind];
     this._detail.textContent = state.kind === LIVE_STATE.unavailable ? state.reason : live.details[state.kind];
     if (state.kind === LIVE_STATE.loading) {
-      this._progress.value = state.fraction;
-      this._detail.textContent = live.loading(Math.round(state.fraction * 100));
+      this._progress.value = state.load.fraction;
+      this._detail.textContent = formatModelLoad(state.load);
     }
     if (state.kind === LIVE_STATE.choosing) {
       const options = state.models.map(({ id, name, sizeGB }) => new Option(live.model(name, sizeGB), id));
       this._model.replaceChildren(...options);
+      // Smallest first: the largest is the one that gets patterns right often enough.
+      this._model.selectedIndex = options.length - 1;
     }
   }
 

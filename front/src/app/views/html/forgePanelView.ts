@@ -69,7 +69,10 @@ export function createForgePanel(): string {
       ${createRequestSection()}
       <ol class="forge-steps">${createSteps()}</ol>
       <div class="forge-result" hidden>
-        <h2 class="forge-heading">${TEXTS.attemptsLabel}</h2>
+        <div class="forge-result__header">
+          <h2 class="forge-heading">${TEXTS.attemptsLabel}</h2>
+          <span class="forge-origin" data-testid="forge-origin"></span>
+        </div>
         <ol class="forge-attempts" data-testid="forge-attempts"></ol>
         <pre class="forge-code" tabindex="0" aria-label="${TEXTS.codeLabel}"></pre>
         ${createButton({ className: "forge-send", disabled: true, label: TEXTS.sendToDrawing, testId: "forge-send" })}

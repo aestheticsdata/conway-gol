@@ -2,7 +2,7 @@
 export const FORGE_EXAMPLES = [
   "a still life",
   "a small oscillator with period 2",
-  "an oscillator with 6 cells",
+  "a small still life with 4 cells",
   "a glider",
 ] as const;
 
