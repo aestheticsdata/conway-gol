@@ -45,7 +45,8 @@ async function bootstrap() {
   configureApp(app);
   if (appConfig.openApiEnabled) setupOpenApi(app);
 
-  await app.listen(appConfig.port);
+  // This machine only: nginx and the front are the callers, and they run beside it.
+  await app.listen(appConfig.port, "127.0.0.1");
 
   Logger.log(`API listening on http://localhost:${appConfig.port}`, "Bootstrap");
 }
