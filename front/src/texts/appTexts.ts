@@ -1,4 +1,5 @@
 import type { PatternPlan } from "@forge/interfaces/forgeTypes";
+import type { ModelLoad } from "@forge/interfaces/loadTypes";
 
 export const AUTH_VALIDATION_TEXTS = {
   username: {
@@ -284,6 +285,10 @@ export const APP_TEXTS = {
       failed: "failed",
     },
     attemptsLabel: "Attempts",
+    origins: {
+      recorded: "Recorded run",
+      live: "Live run",
+    },
     attemptPending: "writing…",
     attemptPassed: "as planned",
     codeLabel: "Generated code",
@@ -302,7 +307,12 @@ export const APP_TEXTS = {
       modelLabel: "Model",
       model: (name: string, sizeGB: number) => `${name} (about ${sizeGB} GB)`,
       goLive: "Go live",
-      loading: (percent: number) => `Loading the model: ${percent}%`,
+      loads: {
+        preparing: () => "Preparing the model…",
+        downloading: ({ bytes, fraction }: ModelLoad) =>
+          `Downloading the model: ${Math.round(bytes / 1e6)} MB (${Math.floor(fraction * 100)}%)`,
+        starting: ({ fraction }: ModelLoad) => `Starting the model: ${Math.floor(fraction * 100)}%`,
+      },
       actions: {
         checking: "Go live",
         unavailable: "Go live",
@@ -331,6 +341,10 @@ export const APP_TEXTS = {
     itemPrefix: "- ",
   },
 } as const;
+
+export function formatModelLoad(load: ModelLoad): string {
+  return APP_TEXTS.forge.live.loads[load.phase](load);
+}
 
 export function formatZooPatternListsCountSuffix(visibleCount: number): string {
   const noun = visibleCount === 1 ? APP_TEXTS.zoo.patternCountSingular : APP_TEXTS.zoo.patternCountPlural;

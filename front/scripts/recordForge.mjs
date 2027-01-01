@@ -42,9 +42,9 @@ try {
     console.log(`model ${model.id} (≈ ${model.sizeGB} GB)`);
     const runtime = new ForgeRuntime({ recordings: [], ...createForgeWorkers() });
     let last = -1;
-    await runtime.goLive(model.id, ({ fraction }) => {
+    await runtime.goLive(model, ({ phase, fraction, bytes }) => {
       const tenth = Math.floor(fraction * 10);
-      if (tenth !== last) console.log(`loading ${tenth * 10} %`);
+      if (tenth !== last) console.log(`${phase} ${tenth * 10} % (${Math.round(bytes / 1e6)} MB)`);
       last = tenth;
     });
     window.forge = runtime;
